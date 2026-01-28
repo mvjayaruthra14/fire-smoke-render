@@ -1,0 +1,6 @@
+flask
+flask-cors
+ultralytics
+huggingface_hub
+opencv-python-headless
+numpy

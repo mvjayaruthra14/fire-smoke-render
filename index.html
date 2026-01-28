@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fire & Smoke Detection</title>
+</head>
+<body style="text-align:center;background:black;color:white">
+
+<h3>🔥 Fire & Smoke Detection</h3>
+
+<video id="video" autoplay playsinline></video>
+<canvas id="canvas"></canvas>
+
+<script>
+const video = document.getElementById("video");
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+
+navigator.mediaDevices.getUserMedia({
+  video: { facingMode: "environment" }
+})
+.then(stream => video.srcObject = stream);
+
+video.onloadedmetadata = () => {
+  canvas.width = video.videoWidth;
+  canvas.height = video.videoHeight;
+  setInterval(sendFrame, 1200);
+};
+
+function sendFrame(){
+  ctx.drawImage(video, 0, 0);
+  const img = canvas.toDataURL("image/jpeg");
+
+  fetch("/detect", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({ image: img })
+  })
+  .then(res => res.json())
+  .then(drawBoxes);
+}
+
+function drawBoxes(data){
+  ctx.drawImage(video, 0, 0);
+  ctx.strokeStyle = "red";
+  ctx.fillStyle = "red";
+  ctx.lineWidth = 2;
+
+  data.forEach(d => {
+    ctx.strokeRect(d.x1, d.y1, d.x2-d.x1, d.y2-d.y1);
+    ctx.fillText(d.label + " " + d.confidence, d.x1, d.y1-5);
+  });
+}
+</script>
+
+</body>
+</html>
